@@ -16,7 +16,7 @@ npx serve .
 
 Three files, no dependencies, no bundler:
 
-- **`index.html`** — DOM structure: `<canvas id="board">` (300×600px) for the playfield, `<canvas id="next-canvas">` (120×120px) for the next-piece preview, a sidebar panel with score/lines/level/combo displays, and a single `#overlay` div reused for START, PAUSE and GAME OVER states (contains the name form `#name-form` and the records table `#records`).
+- **`index.html`** — DOM structure: `<canvas id="board">` (300×600px) for the playfield, `<canvas id="next-canvas">` (120×120px) for the next-piece preview, a sidebar panel with score/lines/level/combo displays, and a single `#overlay` div reused for START, PAUSE and GAME OVER states. It contains the name form `#name-form`, the records table `#records`, the pause menu `#pause-menu` (Reanudar / Reiniciar / Ver controles / Nivel inicial) and `#restart-btn`. In PAUSE only `#pause-menu` is shown; in START/GAME OVER `#records` + `#restart-btn` (and `#name-form` on a new record).
 - **`style.css`** — Dark/retro aesthetic. The overlay uses `backdrop-filter: blur` over the board canvas; `.hidden` simply sets `display: none`.
 - **`game.js`** — All game logic (~300 lines, strict mode). Key design points:
 
@@ -24,7 +24,8 @@ Three files, no dependencies, no bundler:
   - **Pieces**: defined as 2D integer matrices in `PIECES[]`. `rotateCW` uses transpose + row-reverse.
   - **Wall kicks** (`tryRotate`): tries offsets `[0, -1, 1, -2, 2]` before discarding the rotation.
   - **Game loop** (`loop`): `requestAnimationFrame`-based, accumulates elapsed ms in `dropAccum`, triggers gravity when `dropAccum >= dropInterval`.
-  - **Speed formula**: `dropInterval = Math.max(100, 1000 − (level − 1) × 90)` ms; level increments every 10 lines.
+  - **Speed formula**: `dropInterval = Math.max(100, 1000 − (level − 1) × 90)` ms; `level = gameStartLevel + floor(lines / 10)`. `startLevel` (1–10) is chosen in the pause menu, persisted in `localStorage` (`tetris-start-level`) and applied on the next `init()`.
+  - **Pause menu** (`pauseGame` / `resumeGame` / `handleMenuKey`): `P`/`Esc` open it; while `paused`, every keydown goes to `handleMenuKey` (↑↓ navigate, ←→ change level, Enter/Space activate, Esc back/resume) and is `preventDefault`ed. On resume, game keys are ignored for `RESUME_INPUT_LOCK_MS` and auto-repeat of keys held since the menu is dropped (`freshKeys`).
   - **Ghost piece** (`ghostY`): projects current piece downward, drawn at `globalAlpha = 0.2`.
   - **Start screen**: on load the game does not auto-start; `showStartScreen()` shows the overlay with the records table. `init()` runs on "Jugar"/Enter/Space.
   - **Combo**: `combo` counts consecutive locks that clear lines (reset on a lock with no clear); `maxCombo` is the best of the current game.
