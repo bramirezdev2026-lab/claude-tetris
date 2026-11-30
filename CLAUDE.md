@@ -20,7 +20,8 @@ Three files, no dependencies, no bundler:
 - **`style.css`** — Dark/retro aesthetic. The overlay uses `backdrop-filter: blur` over the board canvas; `.hidden` simply sets `display: none`.
 - **`game.js`** — All game logic (~300 lines, strict mode). Key design points:
 
-  - **Board**: `ROWS × COLS` matrix of integers. `0` = empty; `1–7` = piece color index matching `COLORS[]`.
+  - **Board**: `ROWS × COLS` matrix of integers. `0` = empty; `1–7` = piece color index into the active skin's `colors[]`.
+  - **Skins** (`SKINS`): `retro` / `neon` / `pastel` / `pixel`. Each has `colors[]`, `bg` (null = use CSS theme), `grid(isLight)` and `drawCell(ctx, px, py, size, color)`. `drawBlock` dispatches to the active `skin`; `applySkin(key)` switches live, persists to `localStorage['tetris-skin']`, and sets `data-skin` on `<html>`.
   - **Pieces**: defined as 2D integer matrices in `PIECES[]`. `rotateCW` uses transpose + row-reverse.
   - **Wall kicks** (`tryRotate`): tries offsets `[0, -1, 1, -2, 2]` before discarding the rotation.
   - **Game loop** (`loop`): `requestAnimationFrame`-based, accumulates elapsed ms in `dropAccum`, triggers gravity when `dropAccum >= dropInterval`.
@@ -34,5 +35,5 @@ Three files, no dependencies, no bundler:
 |---|---|---|
 | `COLS` / `ROWS` | 10 / 20 | Also update canvas `width`/`height` in `index.html` (`COLS×BLOCK` / `ROWS×BLOCK`) |
 | `BLOCK` | 30 | Pixel size of each cell |
-| `COLORS` | 7 entries | Index 0 is `null` (empty); indices 1–7 match piece types |
+| `SKINS[*].colors` | 8 entries per skin | Index 0 is `null` (empty); indices 1–7 match piece types |
 | `LINE_SCORES` | `[0,100,300,500,800]` | Multiplied by current level |
