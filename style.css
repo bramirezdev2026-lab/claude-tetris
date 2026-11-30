@@ -266,3 +266,45 @@ kbd {
 #restart-btn:hover {
   background: var(--btn-hover-bg);
 }
+
+/* ===== Skins ===== */
+.skin-select {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 100%;
+  background-color: var(--kbd-bg);
+  /* chevron */
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--kbd-color) 50%),
+    linear-gradient(135deg, var(--kbd-color) 50%, transparent 50%);
+  background-position: calc(100% - 14px) 50%, calc(100% - 9px) 50%;
+  background-size: 5px 5px, 5px 5px;
+  background-repeat: no-repeat;
+  border: 1px solid var(--kbd-border);
+  border-radius: 4px;
+  color: var(--kbd-color);
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  padding: 6px 26px 6px 8px;
+  cursor: pointer;
+  transition: background-color 0.25s, border-color 0.25s, color 0.25s;
+}
+
+.skin-select:hover,
+.skin-select:focus-visible {
+  border-color: var(--value-color);
+  outline: none;
+}
+
+.skin-select option {
+  background: var(--kbd-bg);
+  color: var(--kbd-color);
+}
+
+/* Neón always uses a black board, regardless of light/dark theme */
+[data-skin="neon"] #board,
+[data-skin="neon"] #next-canvas {
+  background: #000;
+}
