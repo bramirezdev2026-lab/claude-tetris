@@ -25,6 +25,7 @@ Three files, no dependencies, no bundler:
   - **Wall kicks** (`tryRotate`): tries offsets `[0, -1, 1, -2, 2]` before discarding the rotation.
   - **Game loop** (`loop`): `requestAnimationFrame`-based, accumulates elapsed ms in `dropAccum`, triggers gravity when `dropAccum >= dropInterval`.
   - **Speed formula**: `dropInterval = Math.max(100, 1000 − (level − 1) × 90)` ms; level increments every 10 lines.
+  - **Skins** (`SKINS`): each entry has `colors` (palette, index 0 = `null`), `grid` colors per light/dark theme, and a `drawBlock(context, px, py, size, color)` function. `applySkin(id)` swaps `skin`/`COLORS`, sets `data-skin` on `<html>` (CSS uses it, e.g. black board for Neon), persists to `localStorage['tetris-skin']`, and redraws. Skins: `retro`, `neon` (`shadowBlur` glow), `pastel` (rounded via `arcTo`), `pixel` (6×6 bevel + dither texture).
   - **Ghost piece** (`ghostY`): projects current piece downward, drawn at `globalAlpha = 0.2`.
   - **State**: all mutable state lives in module-level `let` variables (`board`, `current`, `next`, `score`, `lines`, `level`, `paused`, `gameOver`, `animId`, etc.) reset by `init()`.
 
@@ -34,5 +35,5 @@ Three files, no dependencies, no bundler:
 |---|---|---|
 | `COLS` / `ROWS` | 10 / 20 | Also update canvas `width`/`height` in `index.html` (`COLS×BLOCK` / `ROWS×BLOCK`) |
 | `BLOCK` | 30 | Pixel size of each cell |
-| `COLORS` | 7 entries | Index 0 is `null` (empty); indices 1–7 match piece types |
+| `SKINS[*].colors` | 7 entries each | Index 0 is `null` (empty); indices 1–7 match piece types. `COLORS` points at the active skin's palette |
 | `LINE_SCORES` | `[0,100,300,500,800]` | Multiplied by current level |

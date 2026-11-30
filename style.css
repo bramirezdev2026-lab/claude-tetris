@@ -209,6 +209,31 @@ kbd {
   transition: color 0.25s;
 }
 
+/* ---- Skin selector ---- */
+.skin-select {
+  background: var(--kbd-bg);
+  color: var(--kbd-color);
+  border: 1px solid var(--kbd-border);
+  border-radius: 4px;
+  padding: 5px 8px;
+  font-size: 12px;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background 0.25s, border-color 0.25s, color 0.25s;
+}
+
+.skin-select:focus {
+  outline: 1px solid var(--value-color);
+}
+
+/* Neon skin: black playfield regardless of theme */
+[data-skin="neon"] #board,
+[data-skin="neon"] #next-canvas {
+  background: #000;
+  border-color: #1a1a33;
+  box-shadow: 0 0 30px rgba(0, 240, 255, 0.15);
+}
+
 /* ---- Overlay ---- */
 .overlay {
   position: absolute;
