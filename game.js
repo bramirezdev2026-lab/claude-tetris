@@ -40,6 +40,20 @@ const overlayTitle = document.getElementById('overlay-title');
 const overlayScore = document.getElementById('overlay-score');
 const restartBtn = document.getElementById('restart-btn');
 
+// ===== Pause menu (state) =====
+const START_LEVEL_KEY = 'tetris-start-level';
+const MAX_START_LEVEL = 15;
+const GAME_KEYS = new Set(['ArrowLeft', 'ArrowRight', 'ArrowDown', 'ArrowUp', 'KeyX', 'Space']);
+// Keys pressed while the menu was open are ignored until released (avoids auto-repeat moves on resume)
+const heldDuringPause = new Set();
+let startLevel = loadStartLevel();
+
+function loadStartLevel() {
+  let n = NaN;
+  try { n = parseInt(localStorage.getItem(START_LEVEL_KEY), 10); } catch (_) {}
+  return Number.isInteger(n) && n >= 1 && n <= MAX_START_LEVEL ? n : 1;
+}
+
 let board, current, next, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId;
 
 function createBoard() {
@@ -106,7 +120,7 @@ function clearLines() {
   if (cleared) {
     lines += cleared;
     score += (LINE_SCORES[cleared] || 0) * level;
-    level = Math.floor(lines / 10) + 1;
+    level = startLevel + Math.floor(lines / 10);
     dropInterval = Math.max(100, 1000 - (level - 1) * 90);
     updateHUD();
   }
@@ -231,13 +245,15 @@ function togglePause() {
   if (gameOver) return;
   paused = !paused;
   if (!paused) {
+    hidePauseMenu();
+    // Resume guard: don't count paused time towards gravity
     lastTime = performance.now();
-    loop(lastTime);
+    dropAccum = 0;
+    cancelAnimationFrame(animId);
+    animId = requestAnimationFrame(loop);
   } else {
     cancelAnimationFrame(animId);
-    overlayTitle.textContent = 'PAUSA';
-    overlayScore.textContent = '';
-    overlay.classList.remove('hidden');
+    showPauseMenu();
   }
 }
 
@@ -261,23 +277,30 @@ function init() {
   board = createBoard();
   score = 0;
   lines = 0;
-  level = 1;
+  level = startLevel;
   paused = false;
   gameOver = false;
-  dropInterval = 1000;
+  dropInterval = Math.max(100, 1000 - (level - 1) * 90);
   dropAccum = 0;
   lastTime = performance.now();
   next = randomPiece();
   spawn();
   updateHUD();
   overlay.classList.add('hidden');
+  hidePauseMenu();
   cancelAnimationFrame(animId);
   animId = requestAnimationFrame(loop);
 }
 
 document.addEventListener('keydown', e => {
-  if (e.code === 'KeyP') { togglePause(); return; }
-  if (paused || gameOver) return;
+  if (e.code === 'KeyP' || e.code === 'Escape') {
+    e.preventDefault();
+    if (!e.repeat) togglePause();
+    return;
+  }
+  if (paused) { heldDuringPause.add(e.code); return; }
+  if (heldDuringPause.has(e.code)) { if (GAME_KEYS.has(e.code)) e.preventDefault(); return; }
+  if (gameOver) return;
   switch (e.code) {
     case 'ArrowLeft':
       if (!collide(current.shape, current.x - 1, current.y)) current.x--;
@@ -301,6 +324,51 @@ document.addEventListener('keydown', e => {
 });
 
 restartBtn.addEventListener('click', init);
+
+// ===== Pause menu =====
+const pauseMenu = document.getElementById('pause-menu');
+const pmResume = document.getElementById('pm-resume');
+const pmRestart = document.getElementById('pm-restart');
+const pmControlsBtn = document.getElementById('pm-controls-btn');
+const pmControls = document.getElementById('pm-controls');
+const pmStartLevel = document.getElementById('pm-start-level');
+
+for (let i = 1; i <= MAX_START_LEVEL; i++) {
+  const opt = document.createElement('option');
+  opt.value = String(i);
+  opt.textContent = String(i);
+  pmStartLevel.appendChild(opt);
+}
+pmStartLevel.value = String(startLevel);
+
+function showPauseMenu() {
+  pmControls.classList.add('hidden');
+  pmControlsBtn.setAttribute('aria-expanded', 'false');
+  pmStartLevel.value = String(startLevel);
+  pauseMenu.classList.remove('hidden');
+  pmResume.focus();
+}
+
+function hidePauseMenu() {
+  pauseMenu.classList.add('hidden');
+  // Drop focus so Space/Enter can't re-trigger a menu button or the select during play
+  if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
+}
+
+pmResume.addEventListener('click', () => { if (paused) togglePause(); });
+pmRestart.addEventListener('click', init);
+pmControlsBtn.addEventListener('click', () => {
+  const open = pmControls.classList.toggle('hidden') === false;
+  pmControlsBtn.setAttribute('aria-expanded', String(open));
+});
+pmStartLevel.addEventListener('change', () => {
+  const n = parseInt(pmStartLevel.value, 10);
+  if (!Number.isInteger(n) || n < 1 || n > MAX_START_LEVEL) return;
+  startLevel = n;
+  try { localStorage.setItem(START_LEVEL_KEY, String(n)); } catch (_) {}
+});
+document.addEventListener('keyup', e => heldDuringPause.delete(e.code));
+window.addEventListener('blur', () => heldDuringPause.clear());
 
 // Theme toggle
 const themeToggle = document.getElementById('theme-toggle');
