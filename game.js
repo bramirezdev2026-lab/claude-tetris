@@ -27,6 +27,8 @@ const PIECES = [
 ];
 
 const LINE_SCORES = [0, 100, 300, 500, 800];
+const RECORDS_KEY = 'tetris-records';
+const MAX_RECORDS = 5;
 
 const canvas = document.getElementById('board');
 const ctx = canvas.getContext('2d');
@@ -39,8 +41,104 @@ const overlay = document.getElementById('overlay');
 const overlayTitle = document.getElementById('overlay-title');
 const overlayScore = document.getElementById('overlay-score');
 const restartBtn = document.getElementById('restart-btn');
+const comboEl = document.getElementById('combo');
+const nameForm = document.getElementById('name-form');
+const nameInput = document.getElementById('name-input');
+const newRecordMsg = document.getElementById('new-record-msg');
+const recordsSection = document.getElementById('records');
+const recordsBody = document.getElementById('records-body');
+const bestComboEl = document.getElementById('best-combo');
+const maxLinesEl = document.getElementById('max-lines');
+const resetRecordsBtn = document.getElementById('reset-records-btn');
 
 let board, current, next, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId;
+let started = false, combo = 0, maxCombo = 0, pendingRecord = false, lastStatHighlight = {};
+
+// ---- Récords (localStorage) ----
+function emptyRecords() {
+  return { scores: [], bestCombo: 0, maxLines: 0 };
+}
+
+function loadRecords() {
+  try {
+    const data = JSON.parse(localStorage.getItem(RECORDS_KEY));
+    if (!data || !Array.isArray(data.scores)) return emptyRecords();
+    return {
+      scores: data.scores.slice(0, MAX_RECORDS),
+      bestCombo: Number(data.bestCombo) || 0,
+      maxLines: Number(data.maxLines) || 0,
+    };
+  } catch {
+    return emptyRecords();
+  }
+}
+
+function saveRecords(records) {
+  localStorage.setItem(RECORDS_KEY, JSON.stringify(records));
+}
+
+// Posición (0-based) que ocuparía `value` en el top, o -1 si no entra.
+function rankFor(value, scores) {
+  if (value <= 0) return -1;
+  const idx = scores.findIndex(r => value > r.score);
+  if (idx !== -1) return idx;
+  return scores.length < MAX_RECORDS ? scores.length : -1;
+}
+
+function renderRecords(highlightIndex = -1, highlight = {}) {
+  const records = loadRecords();
+  recordsBody.replaceChildren();
+  if (!records.scores.length) {
+    const tr = document.createElement('tr');
+    tr.className = 'empty';
+    const td = document.createElement('td');
+    td.colSpan = 4;
+    td.textContent = 'Sin récords todavía';
+    tr.appendChild(td);
+    recordsBody.appendChild(tr);
+  }
+  records.scores.forEach((r, i) => {
+    const tr = document.createElement('tr');
+    if (i === highlightIndex) tr.className = 'highlight';
+    [i + 1, r.name, r.score.toLocaleString(), r.lines].forEach(v => {
+      const td = document.createElement('td');
+      td.textContent = v;
+      tr.appendChild(td);
+    });
+    recordsBody.appendChild(tr);
+  });
+  bestComboEl.textContent = records.bestCombo;
+  maxLinesEl.textContent = records.maxLines;
+  bestComboEl.classList.toggle('highlight', !!highlight.combo);
+  maxLinesEl.classList.toggle('highlight', !!highlight.lines);
+}
+
+function submitRecord() {
+  if (!pendingRecord) return;
+  const records = loadRecords();
+  const name = nameInput.value.trim().slice(0, 12) || 'Anónimo';
+  const entry = { name, score, lines, level, combo: maxCombo, date: Date.now() };
+  const idx = rankFor(score, records.scores);
+  if (idx === -1) return;
+  records.scores.splice(idx, 0, entry);
+  records.scores = records.scores.slice(0, MAX_RECORDS);
+  saveRecords(records);
+  localStorage.setItem('tetris-last-name', name);
+  pendingRecord = false;
+  nameForm.classList.add('hidden');
+  renderRecords(idx, lastStatHighlight);
+  restartBtn.focus();
+}
+
+function showStartScreen() {
+  overlayTitle.textContent = 'TETRIS';
+  overlayScore.textContent = 'Pulsa Jugar o Enter para empezar';
+  nameForm.classList.add('hidden');
+  recordsSection.classList.remove('hidden');
+  restartBtn.textContent = 'Jugar';
+  renderRecords();
+  overlay.classList.remove('hidden');
+}
 
 function createBoard() {
   return Array.from({ length: ROWS }, () => new Array(COLS).fill(0));
@@ -104,12 +202,17 @@ function clearLines() {
     }
   }
   if (cleared) {
+    combo++;
+    maxCombo = Math.max(maxCombo, combo);
     lines += cleared;
     score += (LINE_SCORES[cleared] || 0) * level;
     level = Math.floor(lines / 10) + 1;
     dropInterval = Math.max(100, 1000 - (level - 1) * 90);
     updateHUD();
+  } else {
+    combo = 0;
   }
+  comboEl.textContent = combo;
 }
 
 function ghostY() {
@@ -223,12 +326,39 @@ function endGame() {
   gameOver = true;
   cancelAnimationFrame(animId);
   overlayTitle.textContent = 'GAME OVER';
-  overlayScore.textContent = `Puntuación: ${score.toLocaleString()}`;
+  overlayScore.textContent =
+    `Puntuación: ${score.toLocaleString()} · Líneas: ${lines} · Combo: ${maxCombo}`;
+
+  // Estadísticas globales (independientes del top 5)
+  const records = loadRecords();
+  lastStatHighlight = {
+    combo: maxCombo > 0 && maxCombo > records.bestCombo,
+    lines: lines > 0 && lines > records.maxLines,
+  };
+  records.bestCombo = Math.max(records.bestCombo, maxCombo);
+  records.maxLines = Math.max(records.maxLines, lines);
+  saveRecords(records);
+
+  const rank = rankFor(score, records.scores);
+  pendingRecord = rank !== -1;
+  recordsSection.classList.remove('hidden');
+  restartBtn.textContent = 'Reiniciar';
+  renderRecords(-1, lastStatHighlight);
   overlay.classList.remove('hidden');
+
+  if (pendingRecord) {
+    newRecordMsg.textContent = `¡NUEVO RÉCORD! Puesto #${rank + 1}`;
+    nameInput.value = localStorage.getItem('tetris-last-name') || '';
+    nameForm.classList.remove('hidden');
+    nameInput.focus();
+    nameInput.select();
+  } else {
+    nameForm.classList.add('hidden');
+  }
 }
 
 function togglePause() {
-  if (gameOver) return;
+  if (gameOver || !started) return;
   paused = !paused;
   if (!paused) {
     lastTime = performance.now();
@@ -237,6 +367,9 @@ function togglePause() {
     cancelAnimationFrame(animId);
     overlayTitle.textContent = 'PAUSA';
     overlayScore.textContent = '';
+    nameForm.classList.add('hidden');
+    recordsSection.classList.add('hidden');
+    restartBtn.textContent = 'Reiniciar';
     overlay.classList.remove('hidden');
   }
 }
@@ -258,6 +391,11 @@ function loop(ts) {
 }
 
 function init() {
+  started = true;
+  pendingRecord = false;
+  combo = 0;
+  maxCombo = 0;
+  comboEl.textContent = 0;
   board = createBoard();
   score = 0;
   lines = 0;
@@ -276,6 +414,11 @@ function init() {
 }
 
 document.addEventListener('keydown', e => {
+  if (e.target === nameInput) return; // escribiendo el nombre
+  if (!started) {
+    if (e.code === 'Enter' || e.code === 'Space') { e.preventDefault(); init(); }
+    return;
+  }
   if (e.code === 'KeyP') { togglePause(); return; }
   if (paused || gameOver) return;
   switch (e.code) {
@@ -300,7 +443,23 @@ document.addEventListener('keydown', e => {
   updateHUD();
 });
 
-restartBtn.addEventListener('click', init);
+restartBtn.addEventListener('click', () => {
+  restartBtn.blur();
+  if (pendingRecord) submitRecord(); // no perder el récord si no se pulsó Guardar
+  init();
+});
+
+nameForm.addEventListener('submit', e => {
+  e.preventDefault();
+  submitRecord();
+});
+
+resetRecordsBtn.addEventListener('click', () => {
+  if (!confirm('¿Borrar todos los récords?')) return;
+  localStorage.removeItem(RECORDS_KEY);
+  lastStatHighlight = {};
+  renderRecords();
+});
 
 // Theme toggle
 const themeToggle = document.getElementById('theme-toggle');
@@ -314,4 +473,9 @@ themeToggle.addEventListener('change', () => {
   localStorage.setItem('tetris-theme', theme);
 });
 
-init();
+// Pantalla de inicio: tablero vacío + récords
+board = createBoard();
+next = randomPiece();
+drawNext();
+drawGrid();
+showStartScreen();
