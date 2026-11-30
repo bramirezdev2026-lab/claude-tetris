@@ -39,8 +39,23 @@ const overlay = document.getElementById('overlay');
 const overlayTitle = document.getElementById('overlay-title');
 const overlayScore = document.getElementById('overlay-score');
 const restartBtn = document.getElementById('restart-btn');
+const newRecordMsg = document.getElementById('new-record-msg');
+const nameForm = document.getElementById('name-form');
+const nameInput = document.getElementById('name-input');
+const recordsSection = document.getElementById('records');
+const recordsBody = document.getElementById('records-body');
+const bestComboEl = document.getElementById('best-combo');
+const maxLinesEl = document.getElementById('max-lines');
+const resetRecordsBtn = document.getElementById('reset-records-btn');
+
+const RECORDS_KEY = 'tetris-records';
+const LAST_NAME_KEY = 'tetris-last-name';
+const MAX_RECORDS = 5;
 
 let board, current, next, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId;
+let started = false;  // false hasta que se pulsa "Jugar" en la pantalla de inicio
+let combo, maxCombo;  // combo = piezas consecutivas que limpian líneas
+let pendingRecord = false; // la partida terminada entra en el top y aún no se ha guardado
 
 function createBoard() {
   return Array.from({ length: ROWS }, () => new Array(COLS).fill(0));
@@ -105,10 +120,14 @@ function clearLines() {
   }
   if (cleared) {
     lines += cleared;
+    combo++;
+    maxCombo = Math.max(maxCombo, combo);
     score += (LINE_SCORES[cleared] || 0) * level;
     level = Math.floor(lines / 10) + 1;
     dropInterval = Math.max(100, 1000 - (level - 1) * 90);
     updateHUD();
+  } else {
+    combo = 0;
   }
 }
 
@@ -154,6 +173,95 @@ function updateHUD() {
   scoreEl.textContent = score.toLocaleString();
   linesEl.textContent = lines;
   levelEl.textContent = level;
+  scoreEl.classList.toggle('record', started && !gameOver && qualifies(score));
+}
+
+// ---- Récords ----
+
+function loadRecords() {
+  try {
+    const data = JSON.parse(localStorage.getItem(RECORDS_KEY));
+    if (data && Array.isArray(data.scores)) {
+      return {
+        scores: data.scores.slice(0, MAX_RECORDS),
+        bestCombo: data.bestCombo || 0,
+        maxLines: data.maxLines || 0,
+      };
+    }
+  } catch { /* datos corruptos: se ignoran */ }
+  return { scores: [], bestCombo: 0, maxLines: 0 };
+}
+
+let records = loadRecords();
+
+function saveRecords() {
+  localStorage.setItem(RECORDS_KEY, JSON.stringify(records));
+}
+
+function qualifies(pts) {
+  return pts > 0 && (records.scores.length < MAX_RECORDS || pts > records.scores[MAX_RECORDS - 1].score);
+}
+
+// Posición (0-based) que ocuparía una puntuación en la tabla.
+function rankFor(pts) {
+  const i = records.scores.findIndex(r => pts > r.score);
+  return i === -1 ? records.scores.length : i;
+}
+
+function addRecord(name) {
+  const entry = { name, score, lines, combo: maxCombo, level, date: Date.now() };
+  const pos = rankFor(score);
+  records.scores.splice(pos, 0, entry);
+  records.scores.length = Math.min(records.scores.length, MAX_RECORDS);
+  saveRecords();
+  return pos;
+}
+
+function renderRecords(highlight = -1) {
+  recordsBody.replaceChildren();
+  for (let i = 0; i < MAX_RECORDS; i++) {
+    const r = records.scores[i];
+    const tr = document.createElement('tr');
+    if (i === highlight) tr.className = 'highlight';
+    const cells = r
+      ? [i + 1, r.name, r.score.toLocaleString(), r.lines, r.combo]
+      : [i + 1, '---', '-', '-', '-'];
+    for (const v of cells) {
+      const td = document.createElement('td');
+      td.textContent = v; // textContent: el nombre nunca se interpreta como HTML
+      tr.appendChild(td);
+    }
+    recordsBody.appendChild(tr);
+  }
+  bestComboEl.textContent = records.bestCombo;
+  maxLinesEl.textContent = records.maxLines;
+}
+
+function savePendingRecord() {
+  if (!pendingRecord) return -1;
+  const name = nameInput.value.trim() || 'ANÓNIMO';
+  localStorage.setItem(LAST_NAME_KEY, name);
+  pendingRecord = false;
+  return addRecord(name);
+}
+
+function showOverlay({ title, subtitle = '', showRecords = true, buttonText }) {
+  overlayTitle.textContent = title;
+  overlayScore.textContent = subtitle;
+  recordsSection.classList.toggle('hidden', !showRecords);
+  resetRecordsBtn.classList.toggle('hidden', !showRecords);
+  restartBtn.textContent = buttonText;
+  overlay.classList.remove('hidden');
+}
+
+function showStartScreen() {
+  board = createBoard();
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  drawGrid();
+  newRecordMsg.classList.add('hidden');
+  nameForm.classList.add('hidden');
+  renderRecords();
+  showOverlay({ title: 'TETRIS', subtitle: 'Pulsa Jugar o Enter', buttonText: 'Jugar' });
 }
 
 function drawBlock(context, x, y, colorIndex, size, alpha) {
@@ -222,22 +330,43 @@ function drawNext() {
 function endGame() {
   gameOver = true;
   cancelAnimationFrame(animId);
-  overlayTitle.textContent = 'GAME OVER';
-  overlayScore.textContent = `Puntuación: ${score.toLocaleString()}`;
-  overlay.classList.remove('hidden');
+  updateHUD();
+
+  // Estadísticas globales: se actualizan aunque la puntuación no entre en el top.
+  records.bestCombo = Math.max(records.bestCombo, maxCombo);
+  records.maxLines = Math.max(records.maxLines, lines);
+  saveRecords();
+
+  pendingRecord = qualifies(score);
+  newRecordMsg.classList.toggle('hidden', !pendingRecord);
+  nameForm.classList.toggle('hidden', !pendingRecord);
+  renderRecords();
+  showOverlay({
+    title: 'GAME OVER',
+    subtitle: `Puntuación: ${score.toLocaleString()} · Combo máx: ${maxCombo}`,
+    buttonText: 'Reiniciar',
+  });
+
+  if (pendingRecord) {
+    newRecordMsg.textContent = `¡NUEVO RÉCORD! Puesto #${rankFor(score) + 1}`;
+    nameInput.value = localStorage.getItem(LAST_NAME_KEY) || '';
+    nameInput.focus();
+    nameInput.select();
+  }
 }
 
 function togglePause() {
   if (gameOver) return;
   paused = !paused;
   if (!paused) {
+    overlay.classList.add('hidden');
     lastTime = performance.now();
     loop(lastTime);
   } else {
     cancelAnimationFrame(animId);
-    overlayTitle.textContent = 'PAUSA';
-    overlayScore.textContent = '';
-    overlay.classList.remove('hidden');
+    newRecordMsg.classList.add('hidden');
+    nameForm.classList.add('hidden');
+    showOverlay({ title: 'PAUSA', showRecords: false, buttonText: 'Reiniciar' });
   }
 }
 
@@ -258,6 +387,11 @@ function loop(ts) {
 }
 
 function init() {
+  savePendingRecord(); // si se reinicia sin pulsar Guardar, el récord no se pierde
+  if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+  started = true;
+  combo = 0;
+  maxCombo = 0;
   board = createBoard();
   score = 0;
   lines = 0;
@@ -276,8 +410,14 @@ function init() {
 }
 
 document.addEventListener('keydown', e => {
+  const tag = e.target.tagName;
+  if (tag === 'INPUT' || tag === 'BUTTON') return; // escribiendo el nombre o usando un botón
+  if (!started || gameOver) {
+    if (e.code === 'Enter') init();
+    return;
+  }
   if (e.code === 'KeyP') { togglePause(); return; }
-  if (paused || gameOver) return;
+  if (paused) return;
   switch (e.code) {
     case 'ArrowLeft':
       if (!collide(current.shape, current.x - 1, current.y)) current.x--;
@@ -302,6 +442,23 @@ document.addEventListener('keydown', e => {
 
 restartBtn.addEventListener('click', init);
 
+nameForm.addEventListener('submit', e => {
+  e.preventDefault();
+  const pos = savePendingRecord();
+  nameForm.classList.add('hidden');
+  newRecordMsg.textContent = `¡Guardado en el puesto #${pos + 1}!`;
+  renderRecords(pos);
+  restartBtn.focus();
+});
+
+resetRecordsBtn.addEventListener('click', () => {
+  if (!confirm('¿Borrar todos los récords?')) return;
+  records = { scores: [], bestCombo: 0, maxLines: 0 };
+  saveRecords();
+  if (pendingRecord) newRecordMsg.textContent = '¡NUEVO RÉCORD! Puesto #1';
+  renderRecords();
+});
+
 // Theme toggle
 const themeToggle = document.getElementById('theme-toggle');
 const savedTheme = localStorage.getItem('tetris-theme') || 'dark';
@@ -314,4 +471,4 @@ themeToggle.addEventListener('change', () => {
   localStorage.setItem('tetris-theme', theme);
 });
 
-init();
+showStartScreen();
