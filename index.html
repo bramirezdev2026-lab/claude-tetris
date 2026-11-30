@@ -62,6 +62,13 @@
             <option value="pixel">Pixel art</option>
           </select>
         </div>
+
+        <div class="panel-section records-panel">
+          <span class="label">RECORDS</span>
+          <ol id="records-sidebar" class="records-list compact"></ol>
+          <div class="records-stats" id="records-sidebar-stats"></div>
+          <button id="records-reset-btn" class="records-reset-btn" type="button">Resetear records</button>
+        </div>
       </aside>
     </div>
 
@@ -69,6 +76,18 @@
       <div class="overlay-box">
         <p id="overlay-title">GAME OVER</p>
         <p id="overlay-score"></p>
+        <div id="overlay-records" class="overlay-records hidden">
+          <div id="record-form" class="record-form hidden">
+            <span class="record-form-msg">¡Nuevo récord! Tu nombre:</span>
+            <div class="record-form-row">
+              <input type="text" id="record-name" maxlength="12" value="AAA" autocomplete="off" spellcheck="false" />
+              <button id="record-save-btn" type="button">Guardar</button>
+            </div>
+          </div>
+          <span class="label">TOP 5</span>
+          <ol id="records-overlay" class="records-list"></ol>
+          <div class="records-stats" id="records-overlay-stats"></div>
+        </div>
         <button id="restart-btn">Reiniciar</button>
       </div>
     </div>

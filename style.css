@@ -308,3 +308,132 @@ kbd {
 [data-skin="neon"] #next-canvas {
   background: #000;
 }
+
+/* ===== Records ===== */
+.overlay-records {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: stretch;
+  width: 280px;
+  text-align: left;
+}
+
+.overlay-records.hidden,
+.record-form.hidden {
+  display: none;
+}
+
+.record-form {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: center;
+}
+
+.record-form-msg {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--value-color);
+}
+
+.record-form-row {
+  display: flex;
+  gap: 6px;
+}
+
+#record-name {
+  width: 150px;
+  background: var(--kbd-bg);
+  border: 1px solid var(--kbd-border);
+  border-radius: 4px;
+  color: var(--color);
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 14px;
+  padding: 6px 8px;
+  user-select: text;
+}
+
+#record-name:focus {
+  outline: 2px solid var(--value-color);
+  outline-offset: 1px;
+}
+
+#record-save-btn {
+  background: var(--btn-bg);
+  color: var(--btn-color);
+  border: none;
+  border-radius: 4px;
+  padding: 6px 12px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  letter-spacing: 1px;
+  transition: background 0.15s, color 0.15s;
+}
+
+#record-save-btn:hover {
+  background: var(--btn-hover-bg);
+}
+
+.records-reset-btn {
+  align-self: flex-start;
+  background: transparent;
+  color: var(--label-color);
+  border: 1px solid var(--kbd-border);
+  border-radius: 4px;
+  padding: 4px 10px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+
+.records-reset-btn:hover {
+  background: var(--btn-hover-bg);
+  color: var(--btn-color);
+}
+
+.records-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 12px;
+  color: var(--controls-color);
+}
+
+.records-list li {
+  display: flex;
+  gap: 6px;
+  padding: 2px 4px;
+  border-radius: 3px;
+}
+
+.records-list .rank { width: 2.2em; flex-shrink: 0; color: var(--label-color); }
+.records-list .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: pre; }
+.records-list .score { color: var(--value-color); font-weight: 700; text-align: right; }
+.records-list .lines,
+.records-list .lvl { width: 3.6em; flex-shrink: 0; text-align: right; }
+
+.records-list li.highlight {
+  background: var(--value-color);
+  color: var(--btn-color);
+}
+
+.records-list li.highlight .rank,
+.records-list li.highlight .score {
+  color: var(--btn-color);
+}
+
+.records-list .records-empty {
+  color: var(--label-color);
+  font-style: italic;
+}
+
+.records-stats {
+  font-size: 11px;
+  color: var(--controls-color);
+}
