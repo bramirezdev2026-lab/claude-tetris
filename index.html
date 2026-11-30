@@ -27,6 +27,11 @@
         </div>
 
         <div class="panel-section">
+          <span class="label">COMBO</span>
+          <span class="value" id="combo">0</span>
+        </div>
+
+        <div class="panel-section">
           <span class="label">NEXT</span>
           <canvas id="next-canvas" width="120" height="120"></canvas>
         </div>
@@ -59,6 +64,30 @@
       <div class="overlay-box">
         <p id="overlay-title">GAME OVER</p>
         <p id="overlay-score"></p>
+
+        <form id="name-form" class="name-form hidden" autocomplete="off">
+          <p id="new-record-msg" class="new-record-msg"></p>
+          <div class="name-row">
+            <input type="text" id="name-input" maxlength="12" placeholder="Tu nombre" />
+            <button type="submit" id="save-btn">Guardar</button>
+          </div>
+        </form>
+
+        <section id="records" class="records hidden">
+          <span class="label">RÉCORDS</span>
+          <table class="records-table">
+            <thead>
+              <tr><th>#</th><th>Nombre</th><th>Puntos</th><th>Líneas</th></tr>
+            </thead>
+            <tbody id="records-body"></tbody>
+          </table>
+          <div class="records-stats">
+            <div><span class="label">MEJOR COMBO</span><span class="stat" id="best-combo">0</span></div>
+            <div><span class="label">LÍNEAS MÁX.</span><span class="stat" id="max-lines">0</span></div>
+          </div>
+          <button type="button" id="reset-records-btn" class="link-btn">Resetear récords</button>
+        </section>
+
         <button id="restart-btn">Reiniciar</button>
       </div>
     </div>
