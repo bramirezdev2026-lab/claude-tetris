@@ -266,3 +266,120 @@ kbd {
 #restart-btn:hover {
   background: var(--btn-hover-bg);
 }
+
+#restart-btn.hidden {
+  display: none;
+}
+
+/* ---- Menú de pausa ---- */
+.pause-menu.hidden,
+.menu-list.hidden,
+.menu-controls.hidden {
+  display: none;
+}
+
+.pause-menu {
+  width: 220px;
+}
+
+.menu-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.menu-btn {
+  width: 100%;
+  background: transparent;
+  color: var(--color);
+  border: 1px solid var(--kbd-border);
+  border-radius: 6px;
+  padding: 9px 14px;
+  font-size: 14px;
+  font-weight: 700;
+  font-family: inherit;
+  letter-spacing: 1px;
+  cursor: pointer;
+  outline: none;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+
+.menu-btn:hover,
+.menu-btn:focus,
+.menu-btn.selected {
+  background: var(--btn-bg);
+  border-color: var(--btn-bg);
+  color: var(--btn-color);
+}
+
+.level-select {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: default;
+}
+
+.level-control {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+#start-level-value {
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 16px;
+  min-width: 20px;
+  text-align: center;
+}
+
+.level-arrow {
+  background: none;
+  border: none;
+  color: inherit;
+  font-size: 11px;
+  cursor: pointer;
+  padding: 2px 4px;
+  opacity: 0.8;
+}
+
+.level-arrow:hover {
+  opacity: 1;
+}
+
+.level-arrow:disabled {
+  opacity: 0.25;
+  cursor: default;
+}
+
+.menu-hint {
+  font-size: 10px;
+  letter-spacing: 1px;
+  color: var(--label-color);
+}
+
+.menu-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.menu-controls ul {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  text-align: left;
+}
+
+.menu-controls li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13px;
+  color: var(--color);
+}
+
+.menu-controls li span {
+  display: flex;
+  gap: 4px;
+}
