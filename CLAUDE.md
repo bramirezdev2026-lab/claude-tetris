@@ -26,6 +26,7 @@ Three files, no dependencies, no bundler:
   - **Game loop** (`loop`): `requestAnimationFrame`-based, accumulates elapsed ms in `dropAccum`, triggers gravity when `dropAccum >= dropInterval`.
   - **Speed formula**: `dropInterval = Math.max(100, 1000 − (level − 1) × 90)` ms; level increments every 10 lines.
   - **Ghost piece** (`ghostY`): projects current piece downward, drawn at `globalAlpha = 0.2`.
+  - **Records** (`// ===== Records =====` section): `localStorage['tetris-records']` = `{ top: [{name, score, lines, level}] (max 5, desc), bestCombo, maxLines }`, validated on load. `combo`/`maxCombo` are tracked via `trackCombo()` from `lockPiece()`; `endGame()` calls `recordsOnGameOver()`, which shows a name form in `#overlay-records` when the score enters the top 5. The sidebar `.records-panel` is the persistent view. The global keydown handler ignores events from text inputs (`isTypingTarget`).
   - **State**: all mutable state lives in module-level `let` variables (`board`, `current`, `next`, `score`, `lines`, `level`, `paused`, `gameOver`, `animId`, etc.) reset by `init()`.
 
 ## Tunable constants (top of `game.js`)
