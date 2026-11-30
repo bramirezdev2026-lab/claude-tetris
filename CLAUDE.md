@@ -16,7 +16,7 @@ npx serve .
 
 Three files, no dependencies, no bundler:
 
-- **`index.html`** — DOM structure: `<canvas id="board">` (300×600px) for the playfield, `<canvas id="next-canvas">` (120×120px) for the next-piece preview, a sidebar panel with score/lines/level displays, and a single `#overlay` div reused for both PAUSE and GAME OVER states.
+- **`index.html`** — DOM structure: `<canvas id="board">` (300×600px) for the playfield, `<canvas id="next-canvas">` (120×120px) for the next-piece preview, a sidebar panel with score/lines/level displays, an `#overlay` div for GAME OVER, and a separate `#pause-menu` overlay (Reanudar / Reiniciar / Ver controles / Nivel inicial).
 - **`style.css`** — Dark/retro aesthetic. The overlay uses `backdrop-filter: blur` over the board canvas; `.hidden` simply sets `display: none`.
 - **`game.js`** — All game logic (~300 lines, strict mode). Key design points:
 
@@ -27,6 +27,7 @@ Three files, no dependencies, no bundler:
   - **Speed formula**: `dropInterval = Math.max(100, 1000 − (level − 1) × 90)` ms; level increments every 10 lines.
   - **Ghost piece** (`ghostY`): projects current piece downward, drawn at `globalAlpha = 0.2`.
   - **State**: all mutable state lives in module-level `let` variables (`board`, `current`, `next`, `score`, `lines`, `level`, `paused`, `gameOver`, `animId`, etc.) reset by `init()`.
+  - **Pause menu**: `P`/`Escape` call `togglePause()` → `openPauseMenu()`/`closePauseMenu()`. Game keys are ignored while paused, for `RESUME_INPUT_LOCK_MS` after resuming, and for held-key auto-repeat until a fresh keypress. The chosen start level (`startLevel`, saved in `localStorage` as `tetris-start-level`) applies on the next `init()`; level = `gameStartLevel + floor(lines / 10)`.
 
 ## Tunable constants (top of `game.js`)
 
