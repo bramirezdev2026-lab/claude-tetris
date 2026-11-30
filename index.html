@@ -60,11 +60,35 @@
       </aside>
     </div>
 
-    <div id="overlay" class="overlay hidden">
+    <div id="overlay" class="overlay">
       <div class="overlay-box">
-        <p id="overlay-title">GAME OVER</p>
+        <p id="overlay-title">TETRIS</p>
         <p id="overlay-score"></p>
-        <button id="restart-btn">Reiniciar</button>
+        <p id="new-record-msg" class="new-record hidden"></p>
+
+        <form id="name-form" class="name-form hidden" autocomplete="off">
+          <input id="name-input" type="text" maxlength="12" placeholder="Tu nombre" spellcheck="false" />
+          <button type="submit" class="btn">Guardar</button>
+        </form>
+
+        <div id="records" class="records">
+          <span class="label">MEJORES PUNTUACIONES</span>
+          <table class="records-table">
+            <thead>
+              <tr><th>#</th><th>Nombre</th><th>Puntos</th><th>Líneas</th><th>Combo</th></tr>
+            </thead>
+            <tbody id="records-body"></tbody>
+          </table>
+          <div class="records-stats">
+            <span>Mejor combo <b id="best-combo">0</b></span>
+            <span>Líneas máx. <b id="max-lines">0</b></span>
+          </div>
+        </div>
+
+        <div class="overlay-actions">
+          <button id="restart-btn" class="btn">Jugar</button>
+          <button id="reset-records-btn" class="btn btn-secondary">Borrar récords</button>
+        </div>
       </div>
     </div>
 
