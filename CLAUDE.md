@@ -26,6 +26,7 @@ Three files, no dependencies, no bundler:
   - **Game loop** (`loop`): `requestAnimationFrame`-based, accumulates elapsed ms in `dropAccum`, triggers gravity when `dropAccum >= dropInterval`.
   - **Speed formula**: `dropInterval = Math.max(100, 1000 − (level − 1) × 90)` ms; level increments every 10 lines.
   - **Ghost piece** (`ghostY`): projects current piece downward, drawn at `globalAlpha = 0.2`.
+  - **Skins** (`SKINS`, `activeSkin`): `drawBlock` delegates to the active skin's `draw`; see the Skins section below.
   - **State**: all mutable state lives in module-level `let` variables (`board`, `current`, `next`, `score`, `lines`, `level`, `paused`, `gameOver`, `animId`, etc.) reset by `init()`.
 
 ## Tunable constants (top of `game.js`)
@@ -36,3 +37,10 @@ Three files, no dependencies, no bundler:
 | `BLOCK` | 30 | Pixel size of each cell |
 | `COLORS` | 7 entries | Index 0 is `null` (empty); indices 1–7 match piece types |
 | `LINE_SCORES` | `[0,100,300,500,800]` | Multiplied by current level |
+| `SKINS` | `retro`, `neon`, `pastel`, `pixel` | Each: `{ name, colors[], background, gridColor, draw(ctx, px, py, size, color) }`. `SKINS.retro.colors === COLORS`. `background: null` follows the CSS theme; `gridColor` may be a string or `fn(isLight)` |
+
+## Skins
+
+- Defined in the `// ===== Skins =====` section of `game.js`. `drawBlock(context, x, y, colorIndex, size, alpha)` is a dispatcher: it resolves the color from `activeSkin.colors`, sets `globalAlpha` inside `save()/restore()` and calls `activeSkin.draw` with pixel coordinates (so `shadowBlur` etc. never leak to other draws).
+- `draw()` / `drawNext()` call `paintSkinBackground()` after `clearRect`; `drawGrid()` uses `skinGridColor()`.
+- `<select id="skin-select">` in the sidebar; `applySkin(key)` switches live, persists to `localStorage['tetris-skin']` (invalid values fall back to `retro`), sets `data-skin` on `<html>` and redraws both canvases. To add a skin, add an entry to `SKINS` and an `<option>` in `index.html`.
